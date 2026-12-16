@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ургийн бичиг ба 3 хүний намтар</title>
+  <style>
+    :root {
+      --bg-top: #f7eed5;
+      --bg-mid: #ead7a3;
+      --bg-bottom: #cbb279;
+      --tree-dark: #264e32;
+      --tree-mid: #3a6f3c;
+      --tree-leaf: #588f42;
+      --gold: #b88323;
+      --gold-light: #f4df9e;
+      --ink: #231b12;
+      --muted: #65533b;
+      --card: rgba(255, 250, 236, 0.94);
+      --border: #c9a763;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bottom) 100%);
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #21462d 0%, #346338 55%, #7c581b 100%);
+      color: #fff8e4;
+      padding: 18px 20px;
+      border-bottom: 3px solid var(--gold-light);
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0.3px;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #f6e7bd;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button, .btn-label {
+      border: 1px solid var(--gold-light);
+      background: #fff6dc;
+      color: #261d11;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: linear-gradient(180deg, #f7df94 0%, #dfa83d 100%);
+      color: #1f160a;
+      border-color: #fff2c4;
+    }
+
+    button.danger {
+      background: #fbe4e1;
+      color: #872017;
+      border-color: #e29b92;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn.active {
+      background: var(--tree-dark);
+      color: #fff6dc;
+      border-color: var(--tree-dark);
+    }
+
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(48, 33, 12, 0.12);
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    /* Удмын мод харагдац */
+    .canopy {
+      background: radial-gradient(circle at 50% 10%, rgba(120, 174, 68, 0.25), rgba(46, 94, 54, 0.12) 70%);
+      border: 2px dashed #6b8e4e;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .gen-row {
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(138, 107, 46, 0.25);
+    }
+
+    .gen-row:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+
+    .gen-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--tree-dark);
+      background: #e9f3d8;
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #8cb062;
+      margin-bottom: 10px;
+    }
+
+    .nodes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 12px;
+    }
+
+    .person-card {
+      background: #fffdf6;
+      border: 2px solid #c59f54;
+      border-radius: 14px;
+      padding: 12px;
+      position: relative;
+    }
+
+    .person-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 52px;
+      height: 52px;
+      object-fit: cover;
+      border: 2px solid var(--gold);
+      background: #efe2be;
+      flex-shrink: 0;
+    }
+
+    .avatar.male {
+      border-radius: 8px; /* Эрэгтэй хүн - дөрвөлжин */
+    }
+
+    .avatar.female {
+      border-radius: 50%; /* Эмэгтэй хүн - тойрог */
+    }
+
+    .symbol-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 5px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1.5px solid #231b12;
+      background: #fff4cf;
+      margin-right: 4px;
+    }
+
+    .symbol-badge.circle {
+      border-radius: 50%;
+    }
+
+    .symbol-badge.square {
+      border-radius: 4px;
+    }
+
+    .person-name {
+      font-weight: 700;
+      font-size: 15px;
+      margin: 0;
+    }
+
+    .person-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .relation-tag {
+      margin-top: 8px;
+      font-size: 12px;
+      background: #f7ebd0;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border-left: 3px solid var(--tree-mid);
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .card-actions button {
+      padding: 5px 8px;
+      font-size: 11px;
+      border-radius: 7px;
+    }
+
+    /* Намтар */
+    .bio-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .bio-card {
+      background: #fffdf7;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .bio-card h3 {
+      margin: 0 0 6px;
+      color: var(--tree-dark);
+    }
+
+    .bio-text {
+      white-space: pre-line;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #2c2216;
+      margin-top: 8px;
+    }
+
+    /* Тэмдэглэлийн сан */
+    .legend-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .legend-item {
+      background: #fffdf6;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px;
+    }
+
+    /* Модал */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 15, 8, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fffaf0;
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #b59557;
+      background: #ffffff;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .field textarea {
+      min-height: 85px;
+      resize: vertical;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media print {
+      header, .tabs, .actions, .card-actions, .no-print {
+        display: none !important;
+      }
+      .panel {
+        display: block !important;
+        box-shadow: none;
+        border: none;
+        background: #fff;
+      }
+      body {
+        background: #fff;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="top-bar">
+        <div>
+          <h1>🌳 Ургийн бичиг ба 3 хүний намтар</h1>
+          <p class="subtitle">Түүхийн хичээлийн дижитал даалгавар • Угийн зураглалын тэмдэглэгээтэй</p>
+        </div>
+        <div id="statsText" class="subtitle"></div>
+      </div>
+      <div class="actions">
+        <button class="primary" onclick="openPersonModal()">+ Хүн нэмэх</button>
+        <button onclick="exportJSON()">JSON нөөцлөх</button>
+        <label class="btn-label">
+          JSON сэргээх
+          <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
+        </label>
+        <button onclick="window.print()">Хэвлэх / PDF</button>
+        <button class="danger" onclick="clearAllData()">Бүгдийг цэвэрлэх</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-tree" onclick="switchTab('tree')">Угийн зураглал</button>
+      <button class="tab-btn" id="tab-bios" onclick="switchTab('bios')">3 хүний намтар</button>
+      <button class="tab-btn" id="tab-legend" onclick="switchTab('legend')">Тэмдэглэлийн сан</button>
+    </div>
+
+    <section class="panel active" id="panel-tree">
+      <div class="canopy" id="treeContainer"></div>
+    </section>
+
+    <section class="panel" id="panel-bios">
+      <p class="subtitle" style="color: var(--muted); margin-top:0;">
+        Даалгаварт зориулсан 3 хүний дэлгэрэнгүй намтар. Хүний мэдээлэл засах эсвэл намтар хэсгээс шууд засварлана.
+      </p>
+      <div class="bio-grid" id="biosContainer"></div>
+    </section>
+
+    <section class="panel" id="panel-legend">
+      <h2 style="margin-top:0; font-size:18px;">Угийн зураглалд хэрэглэгдэх тэмдэглэгээ</h2>
+      <div class="legend-list" id="legendContainer"></div>
+    </section>
+  </main>
+
+  <!-- Хүн нэмэх / засах модал -->
+  <div class="modal-backdrop" id="personModal">
+    <div class="modal">
+      <h2 id="modalTitle" style="margin-top:0;">Хүн нэмэх</h2>
+      <form id="personForm" onsubmit="savePerson(event)">
+        <input type="hidden" id="editId" />
+        <div class="row-2">
+          <div class="field">
+            <label>Овог, нэр *</label>
+            <input type="text" id="pName" required placeholder="Жишээ: Бат-Эрдэнэ" />
+          </div>
+          <div class="field">
+            <label>Хүйс (Дүрс)</label>
+            <select id="pGender">
+              <option value="male">□ Эрэгтэй хүн (Дөрвөлжин)</option>
+              <option value="female">○ Эмэгтэй хүн (Тойрог)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Үеийн дугаар (1 = хамгийн ахмад үе)</label>
+            <input type="number" id="pGen" min="1" max="20" value="1" required />
+          </div>
+          <div class="field">
+            <label>Төрсөн хүүхдийн насны эрэмбийн дугаар</label>
+            <input type="number" id="pBirthOrder" min="1" max="30" placeholder="Жишээ: 1, 2, 3..." />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Төрсөн он</label>
+            <input type="text" id="pBirthYear" placeholder="Жишээ: 1954" />
+          </div>
+          <div class="field">
+            <label>Эцэг / Эх (хэнээс төрсөн/холбогдсон)</label>
+            <select id="pParentId"></select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Гэрлэлт / Хамаарлын тэмдэглэгээ</label>
+            <select id="pRelType">
+              <option value="marriage">Гэрлэлт (хэвтээ холбоос)</option>
+              <option value="consanguinity">Цус ойртсон гэрлэлт (давхар)</option>
+              <option value="remarried_2">Хоёр удаа гэрлэсэн</option>
+              <option value="twins_mixed">Ихэр — хүү, охин</option>
+              <option value="twins_boys">Ихэр хөвгүүд</option>
+              <option value="twins_girls">Ихэр охид</option>
+              <option value="childless">Төрүүлсэн хүүхэдгүй гэр бүл</option>
+              <option value="infant_loss">Хүүхдүүд нь үр удам төрүүлэх насанд хүрээгүй</option>
+              <option value="unmarried_child">Гэрлээгүй, бутач хүүхэдтэй</option>
+              <option value="adopted_family">Өргөмөл хүүхэдтэй гэр бүл</option>
+              <option value="single_adopted">Гэрлээгүй, үрчилж авсан</option>
+              <option value="single_no_child">Гэрлэж үр хүүхэд төрүүлээгүй ганц бие</option>
+              <option value="step_both">Хоёул дагавар хүүхэдтэй, төрсөн хүүхэдтэй</option>
+              <option value="step_husband">Нөхөр нь дагавар хүүхэдтэй, төрсөн хүүхэдтэй</option>
+              <option value="step_wife">Эхнэр нь дагавар хүүхэдтэй, төрсөн хүүхэдтэй</option>
+              <option value="arrow_one">Нэг үеийн нэг талын сум (→)</option>
+              <option value="arrow_both">Нэг үеийн хоёр талын сум (↔)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Даалгаврын 3 намтарт оруулах эсэх?</label>
+            <select id="pFeaturedBio">
+              <option value="false">Үгүй</option>
+              <option value="true">Тийм (3 намтарт харуулна)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Гэрлэлт / Удмын холбоосын тайлбар</label>
+          <input type="text" id="pRelNote" placeholder="Жишээ: 1978 онд гэрлэсэн, ахмад хүү..." />
+        </div>
+
+        <div class="field">
+          <label>Зураг оруулах (Файл сонгох)</label>
+          <input type="file" id="pPhotoFile" accept="image/*" onchange="handlePhotoUpload(event)" />
+          <input type="hidden" id="pPhotoData" />
+        </div>
+
+        <div class="field">
+          <label>Намтар / Түүхэн тэмдэглэл</label>
+          <textarea id="pBio" placeholder="Төрсөн газар, боловсрол, ажил мэргэжил, онцлох дурсамж..."></textarea>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+          <button type="button" onclick="closePersonModal()">Болих</button>
+          <button type="submit" class="primary">Хадгалах</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "mn_genealogy_bio_v1";
+
+    const REL_LABELS = {
+      marriage: "Гэрлэлт",
+      consanguinity: "Цус ойртсон гэрлэлт",
+      remarried_2: "Хоёр удаа гэрлэсэн",
+      twins_mixed: "Нэг гэр бүлээс төрсөн ихэр, хүү охин",
+      twins_boys: "Нэг гэр бүлээс төрсөн ихэр хөвгүүд",
+      twins_girls: "Нэг гэр бүлээс төрсөн ихэр охид",
+      childless: "Төрүүлсэн хүүхэдгүй гэр бүл",
+      infant_loss: "Хүүхдүүд нь үр удам төрүүлэх насанд хүрэлгүй нас барсан гэр бүл",
+      unmarried_child: "Гэрлээгүй, бутач хүүхэдтэй",
+      adopted_family: "Өргөмөл хүүхэдтэй гэр бүл",
+      single_adopted: "Гэрлээгүй, үрчилж авсан хүүхэдтэй",
+      single_no_child: "Гэрлэж үр хүүхэд төрүүлээгүй ганц бие",
+      step_both: "Нөхөр, эхнэр хоёул дагавар хүүхэдтэй, төрсөн хүүхэдтэй гэр бүл",
+      step_husband: "Нөхөр нь дагавар хүүхэдтэй, төрсөн хүүхэдтэй гэр бүл",
+      step_wife: "Эхнэр нь дагавар хүүхэдтэй, төрсөн хүүхэдтэй гэр бүл",
+      arrow_one: "Нэг үеийн нэг талын хэвтээ хамаарал (→)",
+      arrow_both: "Нэг үеийн хоёр талын хэвтээ хамаарал (↔)"
+    };
+
+    const DEFAULT_DATA = [
+      {
+        id: "p1",
+        name: "Дорж (Өвөө)",
+        gender: "male",
+        gen: 1,
+        birthOrder: 1,
+        birthYear: "1942",
+        parentId: "",
+        relType: "marriage",
+        relNote: "1965 онд гэрлэсэн",
+        featuredBio: true,
+        photo: "",
+        bio: "1942 онд төрсөн. Мал аж ахуй, нутгийн түүх, уламжлалт арга ухааныг хадгалж ирсэн ахмад хүн."
+      },
+      {
+        id: "p2",
+        name: "Сүрэн (Эмээ)",
+        gender: "female",
+        gen: 1,
+        birthOrder: 2,
+        birthYear: "1946",
+        parentId: "p1",
+        relType: "marriage",
+        relNote: "Гэр бүлийн түүх, сургаал үгийг өвлүүлэгч",
+        featuredBio: true,
+        photo: "",
+        bio: "1946 онд төрсөн. Ургийн түүх, ардын дуу, үлгэр домог, гэр бүлийн эв нэгдлийг сахин ирсэн."
+      },
+      {
+        id: "p3",
+        name: "Ганболд (Аав)",
+        gender: "male",
+        gen: 2,
+        birthOrder: 1,
+        birthYear: "1971",
+        parentId: "p1",
+        relType: "marriage",
+        relNote: "Ахмад хүү (дугаар 1)",
+        featuredBio: true,
+        photo: "",
+        bio: "1971 онд төрсөн. Мэргэжилдээ тууштай, хүүхдүүддээ хөдөлмөрч, шударга зан чанарыг үлгэрлэсэн."
+      },
+      {
+        id: "p4",
+        name: "Тэмүүлэн (Би)",
+        gender: "male",
+        gen: 3,
+        birthOrder: 1,
+        birthYear: "2008",
+        parentId: "p3",
+        relType: "marriage",
+        relNote: "3-р үеийн залгамж",
+        featuredBio: false,
+        photo: "",
+        bio: "Мэдээллийн технологийн чиглэлээр суралцаж буй оюутан. Ургийн бичгээ цахим хэлбэрээр эмхэтгэсэн."
+      }
+    ];
+
+    let people = loadData();
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [...DEFAULT_DATA];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [...DEFAULT_DATA];
+      } catch {
+        return [...DEFAULT_DATA];
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(people));
+      renderAll();
+    }
+
+    function switchTab(tab) {
+      ["tree", "bios", "legend"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("active", t === tab);
+        document.getElementById("panel-" + t).classList.toggle("active", t === tab);
+      });
+    }
+
+    function renderAll() {
+      renderStats();
+      renderTree();
+      renderBios();
+      renderLegend();
+    }
+
+    function renderStats() {
+      const bioCount = people.filter(p => p.featuredBio).length;
+      document.getElementById("statsText").textContent =
+        `Нийт ${people.length} хүн • 3 намтарт сонгогдсон: ${bioCount}/3`;
+    }
+
+    function renderTree() {
+      const container = document.getElementById("treeContainer");
+      if (!people.length) {
+        container.innerHTML = `<p>Одоогоор хүн бүртгэгдээгүй байна. <strong>+ Хүн нэмэх</strong> товчоор эхлүүлээрэй.</p>`;
+        return;
+      }
+
+      const gens = [...new Set(people.map(p => Number(p.gen) || 1))].sort((a, b) => a - b);
+
+      container.innerHTML = gens.map(g => {
+        const list = people
+          .filter(p => (Number(p.gen) || 1) === g)
+          .sort((a, b) => (Number(a.birthOrder) || 999) - (Number(b.birthOrder) || 999));
+
+        return `
+          <div class="gen-row">
+            <div class="gen-title">${g}-р үе</div>
+            <div class="nodes-grid">
+              ${list.map(p => {
+                const parent = people.find(x => x.id === p.parentId);
+                const isMale = p.gender === "male";
+                const defaultImg = isMale
+                  ? "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><rect width='80' height='80' fill='#e6d5a7'/><rect x='24' y='18' width='32' height='32' rx='6' fill='#3a6f3c'/></svg>`)
+                  : "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><circle cx='40' cy='40' r='36' fill='#f3dfb3'/><circle cx='40' cy='34' r='15' fill='#8f4c28'/></svg>`);
+
+                return `
+                  <div class="person-card">
+                    <div class="person-head">
+                      <img class="avatar ${isMale ? "male" : "female"}" src="${p.photo || defaultImg}" alt="${escapeHtml(p.name)}" />
+                      <div>
+                        <div class="person-name">
+                          <span class="symbol-badge ${isMale ? "square" : "circle"}">${isMale ? "□" : "○"}</span>
+                          ${p.birthOrder ? `<span class="symbol-badge">${escapeHtml(String(p.birthOrder))}</span>` : ""}
+                          ${escapeHtml(p.name)}
+                        </div>
+                        <div class="person-meta">
+                          ${p.birthYear ? `Төрсөн: ${escapeHtml(p.birthYear)}` : "Он оруулаагүй"}
+                          ${parent ? ` • Эх сурвалж: ${escapeHtml(parent.name)}` : ""}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="relation-tag">
+                      <strong>${escapeHtml(REL_LABELS[p.relType] || "Гэрлэлт")}</strong>
+                      ${p.relNote ? ` — ${escapeHtml(p.relNote)}` : ""}
+                      ${p.featuredBio ? `<div style="color:#264e32; font-weight:700; margin-top:3px;">★ 3 намтарт багтсан</div>` : ""}
+                    </div>
+
+                    <div class="card-actions">
+                      <button onclick="addChildFor('${p.id}')">+ Хүүхэд нэмэх</button>
+                      <button onclick="openPersonModal('${p.id}')">Засах</button>
+                      <button class="danger" onclick="deletePerson('${p.id}')">Устгах</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderBios() {
+      const container = document.getElementById("biosContainer");
+      const featured = people.filter(p => p.featuredBio);
+      const list = featured.length ? featured : people.slice(0, 3);
+
+      if (!list.length) {
+        container.innerHTML = `<p>Намтар хараахан оруулаагүй байна.</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map((p, idx) => `
+        <div class="bio-card">
+          <div style="font-size:12px; color:var(--muted); font-weight:700;">НАМТАР #${idx + 1} • ${p.gen}-р үе</div>
+          <h3>${escapeHtml(p.name)} ${p.birthYear ? `(${escapeHtml(p.birthYear)})` : ""}</h3>
+          <div class="bio-text">${escapeHtml(p.bio || "Намтар бичигдээгүй байна. Засах товчоор намтраа нэмээрэй.")}</div>
+          <div class="card-actions">
+            <button onclick="openPersonModal('${p.id}')">Намтар засах</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderLegend() {
+      const items = [
+        ["□ Эрэгтэй хүн", "Дөрвөлжин дүрсээр тэмдэглэнэ."],
+        ["○ Эмэгтэй хүн", "Тойрог дүрсээр тэмдэглэнэ."],
+        ["1, 2, 3... Насны эрэмбэ", "Нэг гэр бүлээс төрсөн хүүхдүүдийг ахмадаас эхлэн насны дарааллаар дугаарлана."],
+        ["Гэрлэлт / Цус ойртсон", "Энгийн гэрлэлт болон давхар шугамаар тэмдэглэх цус ойртсон гэрлэлт."],
+        ["Хоёр удаа гэрлэсэн", "Хоёр өөр гэрлэлтийн холбоосыг зэрэг харуулна."],
+        ["Ихрүүд", "Нэг гэр бүлээс төрсөн хүү-охин, ихэр хөвгүүд эсвэл ихэр охидын тэмдэглэгээ."],
+        ["Хүүхэдгүй / Үр удамгүй", "Төрүүлсэн хүүхэдгүй гэр бүл эсвэл үр удам төрүүлэх насанд хүрээгүй хүүхдүүд."],
+        ["Өргөмөл / Дагавар / Бутач", "Өргөмөл, үрчилж авсан, дагавар эсвэл ганц бие/гэрлээгүй хүүхдийн тэмдэглэгээ."],
+        ["→ болон ↔ Сумнууд", "Нэг үеийн удмын хүрээний нэг талын болон хоёр талын хамаарлыг заана."]
+      ];
+
+      document.getElementById("legendContainer").innerHTML = items.map(([title, desc]) => `
+        <div class="legend-item">
+          <div style="font-weight:700; margin-bottom:4px;">${escapeHtml(title)}</div>
+          <div>${escapeHtml(desc)}</div>
+        </div>
+      `).join("");
+    }
+
+    function openPersonModal(id = null, presetParentId = "", presetGen = 1) {
+      const modal = document.getElementById("personModal");
+      const parentSelect = document.getElementById("pParentId");
+
+      parentSelect.innerHTML = `<option value="">-- Байхгүй / Үндсэн --</option>` +
+        people
+          .filter(x => x.id !== id)
+          .map(x => `<option value="${x.id}">${escapeHtml(x.name)} (${x.gen}-р үе)</option>`)
+          .join("");
+
+      if (id) {
+        const p = people.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById("modalTitle").textContent = "Хүний мэдээлэл засах";
+        document.getElementById("editId").value = p.id;
+        document.getElementById("pName").value = p.name || "";
+        document.getElementById("pGender").value = p.gender || "male";
+        document.getElementById("pGen").value = p.gen || 1;
+        document.getElementById("pBirthOrder").value = p.birthOrder || "";
+        document.getElementById("pBirthYear").value = p.birthYear || "";
+        document.getElementById("pParentId").value = p.parentId || "";
+        document.getElementById("pRelType").value = p.relType || "marriage";
+        document.getElementById("pFeaturedBio").value = String(Boolean(p.featuredBio));
+        document.getElementById("pRelNote").value = p.relNote || "";
+        document.getElementById("pPhotoData").value = p.photo || "";
+        document.getElementById("pBio").value = p.bio || "";
+      } else {
+        document.getElementById("modalTitle").textContent = "Хүн нэмэх";
+        document.getElementById("editId").value = "";
+        document.getElementById("pName").value = "";
+        document.getElementById("pGender").value = "male";
+        document.getElementById("pGen").value = presetGen || 1;
+        document.getElementById("pBirthOrder").value = "";
+        document.getElementById("pBirthYear").value = "";
+        document.getElementById("pParentId").value = presetParentId || "";
+        document.getElementById("pRelType").value = "marriage";
+        document.getElementById("pFeaturedBio").value = "false";
+        document.getElementById("pRelNote").value = "";
+        document.getElementById("pPhotoData").value = "";
+        document.getElementById("pBio").value = "";
+      }
+
+      document.getElementById("pPhotoFile").value = "";
+      modal.classList.add("open");
+    }
+
+    function addChildFor(parentId) {
+      const parent = people.find(x => x.id === parentId);
+      const nextGen = parent ? (Number(parent.gen) || 1) + 1 : 1;
+      openPersonModal(null, parentId, nextGen);
+    }
+
+    function closePersonModal() {
+      document.getElementById("personModal").classList.remove("open");
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById("pPhotoData").value = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function savePerson(event) {
+      event.preventDefault();
+      const id = document.getElementById("editId").value || ("p_" + Date.now());
+      const existing = people.find(x => x.id === id);
+
+      const record = {
+        id,
+        name: document.getElementById("pName").value.trim(),
+        gender: document.getElementById("pGender").value,
+        gen: Number(document.getElementById("pGen").value) || 1,
+        birthOrder: document.getElementById("pBirthOrder").value ? Number(document.getElementById("pBirthOrder").value) : "",
+        birthYear: document.getElementById("pBirthYear").value.trim(),
+        parentId: document.getElementById("pParentId").value,
+        relType: document.getElementById("pRelType").value,
+        featuredBio: document.getElementById("pFeaturedBio").value === "true",
+        relNote: document.getElementById("pRelNote").value.trim(),
+        photo: document.getElementById("pPhotoData").value || (existing ? existing.photo : ""),
+        bio: document.getElementById("pBio").value.trim()
+      };
+
+      if (existing) {
+        people = people.map(x => x.id === id ? record : x);
+      } else {
+        people.push(record);
+      }
+
+      closePersonModal();
+      saveData();
+    }
+
+    function deletePerson(id) {
+      const p = people.find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`"${p.name}"-ийг устгах уу?`)) return;
+      people = people.filter(x => x.id !== id).map(x => x.parentId === id ? { ...x, parentId: "" } : x);
+      saveData();
+    }
+
+    function clearAllData() {
+      if (!confirm("Бүх өгөгдлийг цэвэрлэх үү? (JSON нөөц татаж авсан бол дараа сэргээж болно)")) return;
+      people = [];
+      saveData();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(people, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "urgin-bichig-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error("Invalid format");
+          people = parsed;
+          saveData();
+          alert("Өгөгдөл амжилттай сэргээгдлээ!");
+        } catch {
+          alert("JSON файл буруу форматтай байна.");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
